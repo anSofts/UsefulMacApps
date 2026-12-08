@@ -32,8 +32,22 @@ echo "> Risoluzione dipendenze (SwiftTerm)..."
 swift package resolve
 
 if [[ "${RUN_TESTS}" == "1" ]]; then
-    echo "> Test della logica (lexer, Telnet, config SSH, profili, registro...)"
-    swift test
+    # XCTest c'e' solo dentro Xcode, non negli strumenti da riga di comando.
+    # Se xcode-select punta agli strumenti ma Xcode e' installato, i test usano Xcode per conto loro
+    # (DEVELOPER_DIR, senza sudo) e una cartella di build separata, per non mischiare i due compilatori.
+    DEV_DIR="$(xcode-select -p 2>/dev/null || true)"
+    if [[ "${DEV_DIR}" == *CommandLineTools* ]]; then
+        if [[ -d /Applications/Xcode.app/Contents/Developer ]]; then
+            echo "> Test della logica con Xcode (xcode-select punta agli strumenti da riga di comando)"
+            DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-path .build-tests
+        else
+            echo "! Test saltati: XCTest e' incluso solo in Xcode, qui ci sono solo gli strumenti da riga di comando." >&2
+            echo "  L'app si compila lo stesso. Per i test installa Xcode dall'App Store." >&2
+        fi
+    else
+        echo "> Test della logica (lexer, Telnet, config SSH, profili, registro, drag and drop...)"
+        swift test
+    fi
 fi
 
 echo "> Compilazione (release)... (la prima volta scarica e compila SwiftTerm, ci vuole qualche minuto)"

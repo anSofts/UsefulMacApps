@@ -4,3 +4,4 @@
 dist/
 *.xcodeproj/xcuserdata/
 Package.resolved
+.build-tests/
