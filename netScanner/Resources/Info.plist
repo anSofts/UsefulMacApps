@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>netScanner</string>
+    <key>CFBundleDisplayName</key>
+    <string>netScanner</string>
+    <key>CFBundleExecutable</key>
+    <string>netScanner</string>
+    <key>CFBundleIdentifier</key>
+    <string>local.netscanner.app</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>it</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>13.0</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.utilities</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>netScanner analizza la rete locale per trovare i dispositivi connessi, i loro nomi e i servizi attivi.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>netScanner apre il Terminale per eseguire ping e traceroute verso il dispositivo selezionato.</string>
+</dict>
+</plist>
