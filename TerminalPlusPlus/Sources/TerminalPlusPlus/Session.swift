@@ -20,7 +20,7 @@ enum SessionState: Equatable {
 final class Session: ObservableObject, Identifiable, TerminalViewDelegate {
     let id = UUID()
     let profile: ConnectionProfile
-    let view: TerminalView
+    let view: DropTerminalView
     private let settings: AppSettings
 
     @Published private(set) var title: String
@@ -33,9 +33,20 @@ final class Session: ObservableObject, Identifiable, TerminalViewDelegate {
     @Published private(set) var highlightMissing = false
     @Published private(set) var needsRestartForHighlight = false
     @Published private(set) var logURL: URL?
+    /// Qualcosa viene trascinato sopra il terminale: il pannello lo mostra con un bordo.
+    @Published private(set) var isDropTarget = false
+    /// Testo da inserire nella barra (un file trascinato): la barra lo prende al cursore.
+    @Published private(set) var barInsertion: BarInsertion?
+
+    struct BarInsertion: Equatable {
+        let id = UUID()
+        let text: String
+    }
 
     /// Impostato dalla scheda: riceve i tasti digitati per inoltrarli agli altri pannelli.
     var onUserInput: (([UInt8]) -> Void)?
+    /// Impostato dalla scheda: rende questo il pannello attivo (per esempio dopo un drop).
+    var onActivate: (() -> Void)?
 
     private var transport: Transport?
     private var logger: LineLogger?
@@ -47,8 +58,14 @@ final class Session: ObservableObject, Identifiable, TerminalViewDelegate {
         self.settings = settings
         self.title = profile.displayName
         self.inputMode = Session.resolveInputMode(profile, settings)
-        self.view = TerminalView(frame: NSRect(x: 0, y: 0, width: 820, height: 520))
+        self.view = DropTerminalView(frame: NSRect(x: 0, y: 0, width: 820, height: 520))
         view.terminalDelegate = self
+        view.enableDrops()
+        view.onDrop = { [weak self] payload in self?.acceptDrop(payload) ?? false }
+        view.onDropHover = { [weak self] hovering in
+            guard let self, self.isDropTarget != hovering else { return }
+            self.isDropTarget = hovering
+        }
         applyTheme(settings.theme)
         applyFont(CGFloat(settings.fontSize))
         applyOptionAsMeta(settings.optionAsMeta)
@@ -251,6 +268,40 @@ final class Session: ObservableObject, Identifiable, TerminalViewDelegate {
         guard profile.kind == .serial else { return }
         transport?.sendBreak()
         view.feed(text: "\r\n\u{1B}[2m[BREAK inviato]\u{1B}[0m\r\n")
+    }
+
+    // MARK: Trascinamento (drag and drop)
+
+    /// File, link o testo lasciati sul pannello. Con la barra attiva finiscono nella barra, al cursore,
+    /// così si vede il comando completo prima di premere Invio; altrimenti vanno al terminale come un incolla.
+    @discardableResult
+    func acceptDrop(_ payload: DropPayload) -> Bool {
+        guard !state.isClosed else { return false }
+        onActivate?()
+        if showsBar && !barHandedOff {
+            barInsertion = BarInsertion(text: payload.text)
+            requestBarFocus()
+        } else {
+            guard state.isConnected else { return false }
+            pasteIntoTerminal(payload.text)
+            focusTerminal()
+        }
+        return true
+    }
+
+    /// Come ⌘V: se il programma ha chiesto il bracketed paste (zsh, vim, …) il testo arriva racchiuso,
+    /// così un testo con più righe non esegue nulla da solo. Passa dalla stessa strada dei tasti:
+    /// eco locale, a capo del profilo e copia agli altri pannelli in broadcast.
+    private func pasteIntoTerminal(_ text: String) {
+        let body = DropText.terminalBytes(text)
+        guard !body.isEmpty else { return }
+        var bytes: [UInt8] = []
+        if view.getTerminal().bracketedPasteMode {
+            bytes = [0x1B, 0x5B, 0x32, 0x30, 0x30, 0x7E] + body + [0x1B, 0x5B, 0x32, 0x30, 0x31, 0x7E]   // ESC[200~ … ESC[201~
+        } else {
+            bytes = body
+        }
+        send(source: view, data: bytes[...])
     }
 
     func requestBarFocus() { focusBarToken = UUID() }

@@ -14,6 +14,8 @@ broadcast, completamento con Tab nella barra di input, import degli `Include` di
 
 **Da verificare:** se ⌘W chiude solo il pannello (SwiftUI potrebbe mantenere anche il suo "Chiudi finestra").
 
+**Nuovo, da provare:** trascinamento (drag and drop) di file, cartelle, link e testo.
+
 **Rimandato:** scelta del carattere (selettore dei font installati, poi eventuale font incluso con la sua licenza).
 
 ## Protocolli (v1)
@@ -28,6 +30,21 @@ broadcast, completamento con Tab nella barra di input, import degli `Include` di
 | **TCP / TLS grezzi** | Per parlare a mano con SMTP, HTTP, MQTT, apparati… TLS con verifica del certificato attivabile |
 
 Aggiungere un protocollo vuol dire scrivere un nuovo *trasporto* (`Transport.swift`): la sessione non cambia.
+
+## Trascinare file e testo
+
+Trascina sul pannello quello che ti serve, come in Terminal.app; mentre trascini il pannello si contorna di un bordo tratteggiato.
+
+| Cosa trascini | Cosa viene scritto |
+|---|---|
+| File e cartelle dal Finder (anche più d'uno) | Il percorso completo, tra apici se serve (`'/Users/te/Il mio file.pdf'`), separati da spazi e con uno spazio finale |
+| Link da un browser | L'indirizzo, tra apici (`?` e `&` per la shell hanno un significato) |
+| Testo selezionato | Il testo così com'è |
+
+- **Con la barra di input attiva** finisce nella barra, al cursore (con uno spazio davanti se serve): vedi il comando completo e decidi tu quando premere Invio.
+- **Senza barra** (o con vim, htop… a tutto schermo) va al terminale come un incolla, con il *bracketed paste* se il programma lo chiede: un testo di più righe non parte da solo.
+- Il pannello su cui lasci il file diventa quello attivo; in broadcast il testo va anche agli altri pannelli, come i tasti.
+- Su SSH, Telnet e seriale arriva il percorso **del tuo Mac**: il file non viene copiato sul server.
 
 ## L'evidenziazione, in due modi
 

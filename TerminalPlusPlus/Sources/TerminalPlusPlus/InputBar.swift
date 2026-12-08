@@ -37,6 +37,58 @@ struct BarPalette {
 final class BarTextView: NSTextView {
     var sessionID: UUID?
     var onControl: ((UInt8) -> Void)?
+    /// File e link trascinati sulla barra: li gestisce la sessione (percorsi protetti, al cursore).
+    var onDrop: ((DropPayload) -> Bool)?
+
+    // MARK: Trascinamento
+    // Il testo semplice lo gestisce NSTextView da sola (lo inserisce dove lo lasci).
+    // File e link invece diventerebbero un percorso senza apici: li prendiamo noi.
+
+    private static let ownTypes: [NSPasteboard.PasteboardType] = [.fileURL, .URL]
+
+    override var acceptableDragTypes: [NSPasteboard.PasteboardType] {
+        var types = super.acceptableDragTypes
+        for type in Self.ownTypes where !types.contains(type) { types.append(type) }
+        return types
+    }
+
+    private func isOwnDrop(_ sender: NSDraggingInfo) -> Bool {
+        onDrop != nil && sender.draggingPasteboard.availableType(from: Self.ownTypes) != nil
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        isOwnDrop(sender) ? DropPayload.operation(for: sender) : super.draggingEntered(sender)
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        isOwnDrop(sender) ? DropPayload.operation(for: sender) : super.draggingUpdated(sender)
+    }
+
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        isOwnDrop(sender) ? true : super.prepareForDragOperation(sender)
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard isOwnDrop(sender) else { return super.performDragOperation(sender) }
+        guard let payload = DropPayload.read(sender.draggingPasteboard) else { return false }
+        return onDrop?(payload) ?? false
+    }
+
+    /// Inserisce al cursore, con uno spazio davanti se il cursore è attaccato a una parola.
+    /// Passa da insertText: annulla (⌘Z) ed evidenziazione funzionano come per il testo digitato.
+    func insertDropped(_ text: String) {
+        guard isEditable, !text.isEmpty else { return }
+        let range = selectedRange()
+        let content = string as NSString
+        var previous: Character?
+        if range.location > 0, range.location <= content.length {
+            let charRange = content.rangeOfComposedCharacterSequence(at: range.location - 1)
+            previous = Character(content.substring(with: charRange))
+        }
+        let insert = (DropText.needsLeadingSpace(before: previous) ? " " : "") + text
+        insertText(insert, replacementRange: range)
+        window?.makeFirstResponder(self)
+    }
 
     override func keyDown(with event: NSEvent) {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
@@ -93,6 +145,7 @@ struct HighlightedInput: NSViewRepresentable {
         textView.textContainer?.widthTracksTextView = true
         textView.delegate = context.coordinator
         let coordinator = context.coordinator
+        textView.onDrop = { [weak session] payload in session?.acceptDrop(payload) ?? false }
         textView.onControl = { [weak session, weak coordinator] byte in
             guard let session else { return }
             session.sendControl(byte)
@@ -101,6 +154,7 @@ struct HighlightedInput: NSViewRepresentable {
         scroll.documentView = textView
 
         context.coordinator.textView = textView
+        context.coordinator.lastInsertionID = session.barInsertion?.id   // una vista ricreata non reinserisce il vecchio drop
         context.coordinator.refreshAppearance()
         if isFocused {
             DispatchQueue.main.async { textView.window?.makeFirstResponder(textView) }
@@ -114,6 +168,10 @@ struct HighlightedInput: NSViewRepresentable {
         coordinator.refreshAppearance()
         guard let textView = coordinator.textView else { return }
         textView.isEditable = !session.barHandedOff
+        if let insertion = session.barInsertion, insertion.id != coordinator.lastInsertionID {
+            coordinator.lastInsertionID = insertion.id
+            DispatchQueue.main.async { [weak textView] in textView?.insertDropped(insertion.text) }
+        }
         if coordinator.lastFocusToken != session.focusBarToken {
             let firstTime = coordinator.lastFocusToken == nil
             coordinator.lastFocusToken = session.focusBarToken
@@ -127,6 +185,7 @@ struct HighlightedInput: NSViewRepresentable {
         var parent: HighlightedInput
         weak var textView: BarTextView?
         var lastFocusToken: UUID?
+        var lastInsertionID: UUID?
         private var historyIndex: Int?
         private var draft = ""
         private var appliedTheme: String?

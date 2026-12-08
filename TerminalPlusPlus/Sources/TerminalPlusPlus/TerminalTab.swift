@@ -60,6 +60,10 @@ final class TerminalTab: ObservableObject, Identifiable {
     }
 
     private func wire(_ session: Session) {
+        session.onActivate = { [weak self, weak session] in
+            guard let self, let session, self.sessions[session.id] != nil, self.focusedID != session.id else { return }
+            self.focusedID = session.id
+        }
         session.onUserInput = { [weak self, weak session] bytes in
             guard let self, let session, self.broadcast else { return }
             for other in self.sessions.values where other.id != session.id { other.receiveBroadcast(bytes) }

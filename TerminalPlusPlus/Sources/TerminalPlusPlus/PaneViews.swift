@@ -57,6 +57,19 @@ struct PaneView: View {
                     ClosedOverlay(session: session, tab: tab)
                 }
             }
+            .overlay {
+                // Bordo tratteggiato mentre si trascina qualcosa sul terminale. Non intercetta il mouse:
+                // il drop deve arrivare alla vista AppKit sotto.
+                if session.isDropTarget {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
+                        .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .padding(6)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.12), value: session.isDropTarget)
             .overlay(alignment: .topTrailing) {
                 if tab.sessions.count > 1 {
                     Button { model.closePane(tab, id: session.id) } label: {

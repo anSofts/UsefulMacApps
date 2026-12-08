@@ -271,3 +271,28 @@ final class ZshIntegrationTests: XCTestCase {
         XCTAssertLessThan(rc.range(of: "_tpp_src .zshrc")!.lowerBound, rc.range(of: "ZSH_HIGHLIGHT_STYLES")!.lowerBound)
     }
 }
+
+final class DropTextTests: XCTestCase {
+    func testPathsAreQuotedAndSpaceSeparated() {
+        XCTAssertEqual(DropText.forPaths(["/Users/me/notes.txt"]), "/Users/me/notes.txt ")
+        XCTAssertEqual(DropText.forPaths(["/Users/me/My File.txt", "/tmp/a"]), "'/Users/me/My File.txt' /tmp/a ")
+        XCTAssertEqual(DropText.forPaths(["/Users/me/l'altro.txt"]), "'/Users/me/l'\\''altro.txt' ")
+        XCTAssertEqual(DropText.forPaths(["/Users/me/città"]), "'/Users/me/città' ")
+        XCTAssertEqual(DropText.forPaths([]), "")
+        XCTAssertEqual(DropText.forPaths([""]), "")
+    }
+
+    func testLinksAreQuoted() {
+        XCTAssertEqual(DropText.forLinks(["https://example.com/a?b=1&c=2"]), "'https://example.com/a?b=1&c=2' ")
+    }
+
+    func testLeadingSpace() {
+        XCTAssertFalse(DropText.needsLeadingSpace(before: nil))
+        XCTAssertFalse(DropText.needsLeadingSpace(before: " "))
+        XCTAssertTrue(DropText.needsLeadingSpace(before: "s"))
+    }
+
+    func testTerminalBytesTurnNewlinesIntoReturn() {
+        XCTAssertEqual(DropText.terminalBytes("a\nb\r\nc"), Array("a\rb\rc".utf8))
+    }
+}
