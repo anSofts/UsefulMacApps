@@ -7,14 +7,13 @@ Schede, pannelli divisi, rubrica host, registro con orari. Nome provvisorio: si 
 ## Stato della versione (1.0 stabile)
 
 **Provato su un Mac reale:** compilazione, avvio, shell locale, scrittura di `@` e `#` (Option non è più Meta di default),
-pannelli divisi con limite a 6 per scheda, barra di input con evidenziazione, chiusura del singolo pannello.
+pannelli divisi con limite a 6 per scheda, barra di input con evidenziazione, chiusura del singolo pannello,
+trascinamento (drag and drop) di file sul terminale.
 
 **Scritto ma non ancora provato dal vivo:** Telnet, seriale, TCP/TLS, Mosh, inoltro di porte SSH, registro con orari,
 broadcast, completamento con Tab nella barra di input, import degli `Include` di `~/.ssh/config`.
 
 **Da verificare:** se ⌘W chiude solo il pannello (SwiftUI potrebbe mantenere anche il suo "Chiudi finestra").
-
-**Nuovo, da provare:** trascinamento (drag and drop) di file, cartelle, link e testo.
 
 **Rimandato:** scelta del carattere (selettore dei font installati, poi eventuale font incluso con la sua licenza).
 
